@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>科室奖金分配公平感分析报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* 报告头部 */
+        .report-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .report-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .report-meta {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .report-meta span {
+            margin: 0 15px;
+        }
+
+        /* 内容区域 */
+        .content {
+            padding: 30px;
+        }
+
+        /* 科室信息卡片 */
+        .info-card {
+            background-color: #f8f9fc;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-card h2 {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #e4e7ed;
+            padding-bottom: 10px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background-color: #fff;
+            border-radius: 6px;
+            border: 1px solid #e4e7ed;
+        }
+
+        .info-item .label {
+            color: #606266;
+            font-size: 14px;
+        }
+
+        .info-item .value {
+            font-weight: 600;
+            color: #303133;
+        }
+
+        /* 方案对比表格 */
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            font-size: 18px;
+            color: #303133;
+            margin-bottom: 15px;
+            padding-left: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        thead {
+            background-color: #667eea;
+            color: white;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e4e7ed;
+        }
+
+        tbody tr:hover {
+            background-color: #f5f7fa;
+        }
+
+        tbody tr.best-scheme {
+            background-color: #f0f9eb;
+        }
+
+        tbody tr.best-scheme td:first-child::before {
+            content: "★ ";
+            color: #67c23a;
+        }
+
+        /* 图表区域 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card {
+            background-color: #fff;
+            border: 1px solid #e4e7ed;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            color: #303133;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .chart {
+            width: 100%;
+            height: 300px;
+        }
+
+        /* 抱怨风险热力图 */
+        .risk-table {
+            width: 100%;
+        }
+
+        .risk-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .risk-high {
+            background-color: #f56c6c;
+        }
+
+        .risk-medium {
+            background-color: #e6a23c;
+        }
+
+        .risk-low {
+            background-color: #67c23a;
+        }
+
+        /* 推荐方案卡片 */
+        .recommendation-card {
+            background: linear-gradient(135deg, #f0f9eb 0%, #e1f3d8 100%);
+            border: 2px solid #67c23a;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .recommendation-card h3 {
+            color: #67c23a;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .recommendation-reasons {
+            list-style: none;
+            margin-bottom: 15px;
+        }
+
+        .recommendation-reasons li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .recommendation-reasons li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #67c23a;
+            font-weight: bold;
+        }
+
+        .recommendation-warnings {
+            list-style: none;
+            color: #e6a23c;
+        }
+
+        .recommendation-warnings li {
+            padding: 5px 0;
+        }
+
+        /* 页脚 */
+        .report-footer {
+            background-color: #f5f7fa;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #909399;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .report-header {
+                padding: 25px;
+            }
+
+            .report-header h1 {
+                font-size: 22px;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px 10px;
+            }
+        }
+
+        /* 方案对比图表 */
+        .scheme-comparison-chart {
+            height: 350px;
+        }
+
+        /* 风险条形图 */
+        .risk-bar-chart {
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 报告头部 -->
+        <div class="report-header">
+            <h1>🏥 科室奖金分配公平感分析报告</h1>
+            <div class="report-meta">
+                <span>📅 生成时间: {{ generation_time }}</span>
+                <span>🏢 科室: {{ department_name }}</span>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content">
+            <!-- 科室基本信息 -->
+            <div class="info-card">
+                <h2>📊 科室基本信息</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">科室名称</span>
+                        <span class="value">{{ department_name }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">奖金总额</span>
+                        <span class="value">¥{{ bonus_total|floatformat(2) }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">成员人数</span>
+                        <span class="value">{{ member_count }} 人</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">分析方案数</span>
+                        <span class="value">{{ scheme_count }} 种</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 推荐方案 -->
+            {% if best_scheme %}
+            <div class="recommendation-card">
+                <h3>⭐ 推荐方案: {{ best_scheme }}</h3>
+                {% if recommendation.reasons %}
+                <ul class="recommendation-reasons">
+                    {% for reason in recommendation.reasons %}
+                    <li>{{ reason }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                {% if recommendation.warnings %}
+                <ul class="recommendation-warnings">
+                    {% for warning in recommendation.warnings %}
+                    <li>⚠️ {{ warning }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- 方案对比表格 -->
+            <div class="section">
+                <h2>📋 方案对比一览</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>方案名称</th>
+                            <th>基尼系数</th>
+                            <th>平等度</th>
+                            <th>公平度</th>
+                            <th>公平感评分</th>
+                            <th>最低分配</th>
+                            <th>最高分配</th>
+                            <th>最高/最低比</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scheme_name, metrics in scheme_metrics.items() %}
+                        <tr class="{% if scheme_name == best_scheme %}best-scheme{% endif %}">
+                            <td>{{ scheme_name }}</td>
+                            <td>{{ "%.4f"|format(metrics.gini) }}</td>
+                            <td>{{ "%.2f"|format(metrics.equality) }}</td>
+                            <td>{{ "%.2f"|format(metrics.equity) }}</td>
+                            <td>{{ "%.2f"|format(metrics.fairness_score) }}</td>
+                            <td>¥{{ "%.2f"|format(metrics.min) }}</td>
+                            <td>¥{{ "%.2f"|format(metrics.max) }}</td>
+                            <td>{{ "%.2f"|format(metrics.max / metrics.min if metrics.min > 0 else 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="section">
+                <h2>📈 公平感指标可视化</h2>
+                <div class="charts-grid">
+                    <!-- 方案对比雷达/柱状图 -->
+                    <div class="chart-card">
+                        <h3>各方案公平感指标对比</h3>
+                        <div id="scheme-comparison-chart" class="chart scheme-comparison-chart"></div>
+                    </div>
+
+                    <!-- 基尼系数对比 -->
+                    <div class="chart-card">
+                        <h3>基尼系数对比</h3>
+                        <div id="gini-comparison-chart" class="chart"></div>
+                    </div>
+
+                    <!-- 分配分布图 -->
+                    <div class="chart-card">
+                        <h3>最优方案分配分布</h3>
+                        <div id="distribution-chart" class="chart"></div>
+                    </div>
+
+                    <!-- 抱怨风险图 -->
+                    <div class="chart-card">
+                        <h3>成员抱怨风险评估</h3>
+                        <div id="risk-chart" class="chart risk-bar-chart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 抱怨风险详情 -->
+            <div class="section">
+                <h2>⚠️ 抱怨风险评估详情</h2>
+                <table class="risk-table">
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th>成员姓名</th>
+                            <th>期望分配</th>
+                            <th>实际分配</th>
+                            <th>差异</th>
+                            <th>风险评分</th>
+                            <th>风险等级</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for risk in risk_assessments %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ risk.member_name }}</td>
+                            <td>¥{{ "%.2f"|format(risk.expected) }}</td>
+                            <td>¥{{ "%.2f"|format(risk.actual) }}</td>
+                            <td>
+                                {% set diff = risk.actual - risk.expected %}
+                                {% if diff >= 0 %}
+                                <span style="color: #67c23a;">+¥{{ "%.2f"|format(diff) }}</span>
+                                {% else %}
+                                <span style="color: #f56c6c;">-¥{{ "%.2f"|format(-diff) }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ "%.1f"|format(risk.risk_score) }}</td>
+                            <td>
+                                <span class="risk-indicator risk-{{ risk.risk_level }}"></span>
+                                {% if risk.risk_level == 'high' %}高风险{% elif risk.risk_level == 'medium' %}中风险{% else %}低风险{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分配明细表 -->
+            <div class="section">
+                <h2>💰 各方案分配明细</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>成员姓名</th>
+                            {% for scheme_name in scheme_names %}
+                            <th>{{ scheme_name }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member_name in member_names %}
+                        <tr>
+                            <td><strong>{{ member_name }}</strong></td>
+                            {% for scheme_name in scheme_names %}
+                            <td>¥{{ "%.2f"|format(schemes[scheme_name][member_name]) }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 排名趋势 -->
+            <div class="section">
+                <h2>🏆 方案排名（按平等度）</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>方案名称</th>
+                            <th>平等度评分</th>
+                            <th>评价</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in ranked_schemes %}
+                        {% set i = item.index %}
+                        {% set scheme_name = item.name %}
+                        {% set score = item.score %}
+                        <tr>
+                            <td>
+                                {% if i == 0 %}🥇{% elif i == 1 %}🥈{% elif i == 2 %}🥉{% else %}{{ i + 1 }}{% endif %}
+                            </td>
+                            <td>{{ scheme_name }}</td>
+                            <td>{{ "%.2f"|format(score) }}</td>
+                            <td>
+                                {% if i == 0 %}最推荐
+                                {% elif score > 80 %}优秀
+                                {% elif score > 60 %}良好
+                                {% elif score > 40 %}一般
+                                {% else %}需优化{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="report-footer">
+            <p>本报告由科室二次分配公平感模拟器自动生成 | 生成时间: {{ generation_time }}</p>
+            <p>数据仅供内部参考，实际分配方案请结合实际情况确定</p>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        // 基于 Jinja2 传入的数据初始化 ECharts
+        const schemeMetrics = {{ scheme_metrics_json | safe }};
+        const bestScheme = "{{ best_scheme }}";
+        const riskAssessments = {{ risk_assessments_json | safe }};
+        const schemes = {{ schemes_json | safe }};
+        const schemeNames = {{ scheme_names_json | safe }};
+        const memberNames = {{ member_names_json | safe }};
+
+        // 方案对比图表
+        function initSchemeComparisonChart() {
+            const chart = echarts.init(document.getElementById('scheme-comparison-chart'));
+
+            const schemeNames = Object.keys(schemeMetrics);
+            const giniData = schemeNames.map(name => schemeMetrics[name].gini);
+            const equalityData = schemeNames.map(name => schemeMetrics[name].equality);
+            const equityData = schemeNames.map(name => schemeMetrics[name].equity);
+            const fairnessData = schemeNames.map(name => schemeMetrics[name].fairness_score);
+
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' }
+                },
+                legend: {
+                    data: ['基尼系数(反向)', '平等度', '公平度', '公平感评分'],
+                    bottom: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: schemeNames,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 100
+                },
+                series: [
+                    {
+                        name: '基尼系数(反向)',
+                        type: 'bar',
+                        data: giniData.map(v => ({ value: (1 - v) * 100, itemStyle: { color: '#f56c6c' } })),
+                        barWidth: '20%'
+                    },
+                    {
+                        name: '平等度',
+                        type: 'bar',
+                        data: equalityData.map(v => ({ value: v, itemStyle: { color: '#67c23a' } })),
+                        barWidth: '20%',
+                        barGap: '10%'
+                    },
+                    {
+                        name: '公平度',
+                        type: 'bar',
+                        data: equityData.map(v => ({ value: v, itemStyle: { color: '#409eff' } })),
+                        barWidth: '20%',
+                        barGap: '10%'
+                    },
+                    {
+                        name: '公平感评分',
+                        type: 'bar',
+                        data: fairnessData.map(v => ({ value: v, itemStyle: { color: '#e6a23c' } })),
+                        barWidth: '20%',
+                        barGap: '10%'
+                    }
+                ]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 基尼系数对比图
+        function initGiniComparisonChart() {
+            const chart = echarts.init(document.getElementById('gini-comparison-chart'));
+
+            const schemeNames = Object.keys(schemeMetrics);
+            const giniData = schemeNames.map(name => ({ value: schemeMetrics[name].gini, name: name }));
+
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: '{b}: {c} ({c*100:.1f}%)'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: schemeNames,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 1,
+                    axisLabel: {
+                        formatter: '{value}'
+                    }
+                },
+                series: [{
+                    type: 'bar',
+                    data: giniData.map((item, index) => ({
+                        value: item.value,
+                        itemStyle: {
+                            color: item.name === bestScheme ? '#67c23a' : (item.value < 0.2 ? '#409eff' : (item.value < 0.4 ? '#e6a23c' : '#f56c6c'))
+                        }
+                    })),
+                    label: {
+                        show: true,
+                        position: 'top',
+                        formatter: '{c}'
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 最优方案分配分布图
+        function initDistributionChart() {
+            const chart = echarts.init(document.getElementById('distribution-chart'));
+
+            if (!bestScheme || !schemes[bestScheme]) return;
+
+            const distribution = schemes[bestScheme];
+            const names = Object.keys(distribution);
+            const values = Object.values(distribution);
+
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: ¥{c} ({d}%)'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: names,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: {
+                        formatter: '¥{value}'
+                    }
+                },
+                series: [{
+                    type: 'bar',
+                    data: values,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#667eea' },
+                            { offset: 1, color: '#764ba2' }
+                        ])
+                    },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        formatter: '¥{c}'
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 抱怨风险图
+        function initRiskChart() {
+            const chart = echarts.init(document.getElementById('risk-chart'));
+
+            const names = riskAssessments.map(r => r.member_name);
+            const scores = riskAssessments.map(r => r.risk_score);
+
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const data = params[0];
+                        const risk = riskAssessments[data.dataIndex];
+                        return `${risk.member_name}<br/>风险评分: ${data.value}<br/>期望: ¥${risk.expected.toFixed(2)}<br/>实际: ¥${risk.actual.toFixed(2)}`;
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: names,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 100,
+                    axisLabel: {
+                        formatter: '{value}'
+                    }
+                },
+                series: [{
+                    type: 'bar',
+                    data: scores.map((score, index) => ({
+                        value: score,
+                        itemStyle: {
+                            color: score > 70 ? '#f56c6c' : (score > 40 ? '#e6a23c' : '#67c23a')
+                        }
+                    })),
+                    label: {
+                        show: true,
+                        position: 'top',
+                        formatter: '{c}'
+                    },
+                    markLine: {
+                        silent: true,
+                        lineStyle: { color: '#f56c6c', type: 'dashed' },
+                        data: [{ yAxis: 70 }],
+                        label: { formatter: '高风险线: 70' }
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 初始化所有图表
+        document.addEventListener('DOMContentLoaded', function() {
+            initSchemeComparisonChart();
+            initGiniComparisonChart();
+            initDistributionChart();
+            initRiskChart();
+        });
+
+        // 响应式调整
+        window.addEventListener('resize', function() {
+            const charts = [
+                document.getElementById('scheme-comparison-chart'),
+                document.getElementById('gini-comparison-chart'),
+                document.getElementById('distribution-chart'),
+                document.getElementById('risk-chart')
+            ];
+            charts.forEach(chartDom => {
+                if (chartDom) {
+                    echarts.getInstanceByByDom(chartDom)?.resize();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

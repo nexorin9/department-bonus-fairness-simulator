@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>科室奖金分配公平感分析报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* 报告头部 */
+        .report-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .report-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .report-meta {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .report-meta span {
+            margin: 0 15px;
+        }
+
+        /* 内容区域 */
+        .content {
+            padding: 30px;
+        }
+
+        /* 科室信息卡片 */
+        .info-card {
+            background-color: #f8f9fc;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-card h2 {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #e4e7ed;
+            padding-bottom: 10px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background-color: #fff;
+            border-radius: 6px;
+            border: 1px solid #e4e7ed;
+        }
+
+        .info-item .label {
+            color: #606266;
+            font-size: 14px;
+        }
+
+        .info-item .value {
+            font-weight: 600;
+            color: #303133;
+        }
+
+        /* 方案对比表格 */
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            font-size: 18px;
+            color: #303133;
+            margin-bottom: 15px;
+            padding-left: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        thead {
+            background-color: #667eea;
+            color: white;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e4e7ed;
+        }
+
+        tbody tr:hover {
+            background-color: #f5f7fa;
+        }
+
+        tbody tr.best-scheme {
+            background-color: #f0f9eb;
+        }
+
+        tbody tr.best-scheme td:first-child::before {
+            content: "★ ";
+            color: #67c23a;
+        }
+
+        /* 图表区域 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card {
+            background-color: #fff;
+            border: 1px solid #e4e7ed;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            color: #303133;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .chart {
+            width: 100%;
+            height: 300px;
+        }
+
+        /* 抱怨风险热力图 */
+        .risk-table {
+            width: 100%;
+        }
+
+        .risk-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .risk-high {
+            background-color: #f56c6c;
+        }
+
+        .risk-medium {
+            background-color: #e6a23c;
+        }
+
+        .risk-low {
+            background-color: #67c23a;
+        }
+
+        /* 推荐方案卡片 */
+        .recommendation-card {
+            background: linear-gradient(135deg, #f0f9eb 0%, #e1f3d8 100%);
+            border: 2px solid #67c23a;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .recommendation-card h3 {
+            color: #67c23a;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .recommendation-reasons {
+            list-style: none;
+            margin-bottom: 15px;
+        }
+
+        .recommendation-reasons li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .recommendation-reasons li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #67c23a;
+            font-weight: bold;
+        }
+
+        .recommendation-warnings {
+            list-style: none;
+            color: #e6a23c;
+        }
+
+        .recommendation-warnings li {
+            padding: 5px 0;
+        }
+
+        /* 页脚 */
+        .report-footer {
+            background-color: #f5f7fa;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #909399;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .report-header {
+                padding: 25px;
+            }
+
+            .report-header h1 {
+                font-size: 22px;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px 10px;
+            }
+        }
+
+        /* 方案对比图表 */
+        .scheme-comparison-chart {
+            height: 350px;
+        }
+
+        /* 风险条形图 */
+        .risk-bar-chart {
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 报告头部 -->
+        <div class="report-header">
+            <h1>🏥 科室奖金分配公平感分析报告</h1>
+            <div class="report-meta">
+                <span>📅 生成时间: 2026-05-08 20:29:55</span>
+                <span>🏢 科室: 外科十区</span>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content">
+            <!-- 科室基本信息 -->
+            <div class="info-card">
+                <h2>📊 科室基本信息</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">科室名称</span>
+                        <span class="value">外科十区</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">奖金总额</span>
+                        <span class="value">¥61752.72</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">成员人数</span>
+                        <span class="value">10 人</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">分析方案数</span>
+                        <span class="value">6 种</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 推荐方案 -->
+            
+            <div class="recommendation-card">
+                <h3>⭐ 推荐方案: 平均分配</h3>
+                
+                <ul class="recommendation-reasons">
+                    
+                    <li>基尼系数较低（0.00），分配较为平等</li>
+                    
+                    <li>平等度评分高（100.0分），差异较小</li>
+                    
+                </ul>
+                
+                
+                <ul class="recommendation-warnings">
+                    
+                    <li>⚠️ 有 10 位成员抱怨风险较高，需关注</li>
+                    
+                </ul>
+                
+            </div>
+            
+
+            <!-- 方案对比表格 -->
+            <div class="section">
+                <h2>📋 方案对比一览</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>方案名称</th>
+                            <th>基尼系数</th>
+                            <th>平等度</th>
+                            <th>公平度</th>
+                            <th>公平感评分</th>
+                            <th>最低分配</th>
+                            <th>最高分配</th>
+                            <th>最高/最低比</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr class="best-scheme">
+                            <td>平均分配</td>
+                            <td>0.0000</td>
+                            <td>100.00</td>
+                            <td>100.00</td>
+                            <td>89.07</td>
+                            <td>¥6175.27</td>
+                            <td>¥6175.27</td>
+                            <td>1.00</td>
+                        </tr>
+                        
+                        <tr class="">
+                            <td>年资系数</td>
+                            <td>0.3114</td>
+                            <td>64.36</td>
+                            <td>64.36</td>
+                            <td>79.22</td>
+                            <td>¥1506.16</td>
+                            <td>¥12551.37</td>
+                            <td>8.33</td>
+                        </tr>
+                        
+                        <tr class="">
+                            <td>贡献系数</td>
+                            <td>0.1501</td>
+                            <td>78.89</td>
+                            <td>78.89</td>
+                            <td>100.00</td>
+                            <td>¥3899.50</td>
+                            <td>¥9333.23</td>
+                            <td>2.39</td>
+                        </tr>
+                        
+                        <tr class="">
+                            <td>综合分配</td>
+                            <td>0.1568</td>
+                            <td>77.14</td>
+                            <td>77.14</td>
+                            <td>90.91</td>
+                            <td>¥3212.91</td>
+                            <td>¥10419.85</td>
+                            <td>3.24</td>
+                        </tr>
+                        
+                        <tr class="">
+                            <td>护理岗偏好</td>
+                            <td>0.1880</td>
+                            <td>74.08</td>
+                            <td>74.08</td>
+                            <td>89.37</td>
+                            <td>¥3001.83</td>
+                            <td>¥11084.61</td>
+                            <td>3.69</td>
+                        </tr>
+                        
+                        <tr class="">
+                            <td>医生岗偏好</td>
+                            <td>0.1508</td>
+                            <td>78.80</td>
+                            <td>78.80</td>
+                            <td>89.29</td>
+                            <td>¥3236.37</td>
+                            <td>¥9378.00</td>
+                            <td>2.90</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="section">
+                <h2>📈 公平感指标可视化</h2>
+                <div class="charts-grid">
+                    <!-- 方案对比雷达/柱状图 -->
+                    <div class="chart-card">
+                        <h3>各方案公平感指标对比</h3>
+                        <div id="scheme-comparison-chart" class="chart scheme-comparison-chart"></div>
+                    </div>
+
+                    <!-- 基尼系数对比 -->
+                    <div class="chart-card">
+                        <h3>基尼系数对比</h3>
+                        <div id="gini-comparison-chart" class="chart"></div>
+                    </div>
+
+                    <!-- 分配分布图 -->
+                    <div class="chart-card">
+                        <h3>最优方案分配分布</h3>
+                        <div id="distribution-chart" class="chart"></div>
+                    </div>
+
+                    <!-- 抱怨风险图 -->
+                    <div class="chart-card">
+                        <h3>成员抱怨风险评估</h3>
+                        <div id="risk-chart" class="chart risk-bar-chart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 抱怨风险详情 -->
+            <div class="section">
+                <h2>⚠️ 抱怨风险评估详情</h2>
+                <table class="risk-table">
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th>成员姓名</th>
+                            <th>期望分配</th>
+                            <th>实际分配</th>
+                            <th>差异</th>
+                            <th>风险评分</th>
+                            <th>风险等级</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
+                            <td>1</td>
+                            <td>马秀英</td>
+                            <td>¥0.94</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.33</span>
+                                
+                            </td>
+                            <td>15970350.3</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>2</td>
+                            <td>孙志强</td>
+                            <td>¥0.91</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.36</span>
+                                
+                            </td>
+                            <td>16766688.6</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>3</td>
+                            <td>于桂英</td>
+                            <td>¥0.61</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.66</span>
+                                
+                            </td>
+                            <td>30552467.2</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>4</td>
+                            <td>朱静</td>
+                            <td>¥0.65</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.62</span>
+                                
+                            </td>
+                            <td>27775813.3</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>5</td>
+                            <td>刘峰</td>
+                            <td>¥1.02</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.25</span>
+                                
+                            </td>
+                            <td>14128547.7</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>6</td>
+                            <td>赵芬</td>
+                            <td>¥1.13</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.14</span>
+                                
+                            </td>
+                            <td>12116257.9</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>7</td>
+                            <td>于芬</td>
+                            <td>¥1.46</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6173.81</span>
+                                
+                            </td>
+                            <td>8249394.5</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>8</td>
+                            <td>马芬</td>
+                            <td>¥0.82</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.45</span>
+                                
+                            </td>
+                            <td>19601897.1</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>9</td>
+                            <td>朱勇</td>
+                            <td>¥1.31</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6173.96</span>
+                                
+                            </td>
+                            <td>9706445.9</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>10</td>
+                            <td>郑桂英</td>
+                            <td>¥0.81</td>
+                            <td>¥6175.27</td>
+                            <td>
+                                
+                                
+                                <span style="color: #67c23a;">+¥6174.46</span>
+                                
+                            </td>
+                            <td>19966061.7</td>
+                            <td>
+                                <span class="risk-indicator risk-high"></span>
+                                高风险
+                            </td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分配明细表 -->
+            <div class="section">
+                <h2>💰 各方案分配明细</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>成员姓名</th>
+                            
+                            <th>平均分配</th>
+                            
+                            <th>年资系数</th>
+                            
+                            <th>贡献系数</th>
+                            
+                            <th>综合分配</th>
+                            
+                            <th>护理岗偏好</th>
+                            
+                            <th>医生岗偏好</th>
+                            
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
+                            <td><strong>马秀英</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥5522.60</td>
+                            
+                            <td>¥6009.06</td>
+                            
+                            <td>¥5320.46</td>
+                            
+                            <td>¥5757.60</td>
+                            
+                            <td>¥4614.23</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>孙志强</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥3012.33</td>
+                            
+                            <td>¥5817.29</td>
+                            
+                            <td>¥6234.22</td>
+                            
+                            <td>¥4976.39</td>
+                            
+                            <td>¥7871.96</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>于桂英</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥1506.16</td>
+                            
+                            <td>¥3899.50</td>
+                            
+                            <td>¥3212.91</td>
+                            
+                            <td>¥3001.83</td>
+                            
+                            <td>¥3236.37</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>朱静</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥2510.27</td>
+                            
+                            <td>¥4155.20</td>
+                            
+                            <td>¥4244.58</td>
+                            
+                            <td>¥3530.84</td>
+                            
+                            <td>¥5116.24</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>刘峰</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥4518.49</td>
+                            
+                            <td>¥6520.47</td>
+                            
+                            <td>¥6809.01</td>
+                            
+                            <td>¥6354.27</td>
+                            
+                            <td>¥7236.44</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>赵芬</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥7028.76</td>
+                            
+                            <td>¥7223.66</td>
+                            
+                            <td>¥5512.06</td>
+                            
+                            <td>¥5726.84</td>
+                            
+                            <td>¥5495.42</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>于芬</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥6024.66</td>
+                            
+                            <td>¥9333.23</td>
+                            
+                            <td>¥6809.01</td>
+                            
+                            <td>¥7049.37</td>
+                            
+                            <td>¥6504.78</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>马芬</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥8032.87</td>
+                            
+                            <td>¥5241.95</td>
+                            
+                            <td>¥6027.89</td>
+                            
+                            <td>¥6409.64</td>
+                            
+                            <td>¥5612.91</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>朱勇</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥11045.20</td>
+                            
+                            <td>¥8374.33</td>
+                            
+                            <td>¥10419.85</td>
+                            
+                            <td>¥11084.61</td>
+                            
+                            <td>¥9378.00</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td><strong>郑桂英</strong></td>
+                            
+                            <td>¥6175.27</td>
+                            
+                            <td>¥12551.37</td>
+                            
+                            <td>¥5178.02</td>
+                            
+                            <td>¥7162.73</td>
+                            
+                            <td>¥7861.34</td>
+                            
+                            <td>¥6686.36</td>
+                            
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 排名趋势 -->
+            <div class="section">
+                <h2>🏆 方案排名（按平等度）</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>方案名称</th>
+                            <th>平等度评分</th>
+                            <th>评价</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        
+                        
+                        
+                        <tr>
+                            <td>
+                                🥇
+                            </td>
+                            <td>平均分配</td>
+                            <td>100.00</td>
+                            <td>
+                                最推荐
+                                
+                            </td>
+                        </tr>
+                        
+                        
+                        
+                        
+                        <tr>
+                            <td>
+                                🥈
+                            </td>
+                            <td>贡献系数</td>
+                            <td>78.89</td>
+                            <td>
+                                良好
+                                
+                            </td>
+                        </tr>
+                        
+                        
+                        
+                        
+                        <tr>
+                            <td>
+                                🥉
+                            </td>
+                            <td>医生岗偏好</td>
+                            <td>78.80</td>
+                            <td>
+                                良好
+                                
+                            </td>
+                        </tr>
+                        
+                        
+                        
+                        
+                        <tr>
+                            <td>
+                                4
+                            </td>
+                            <td>综合分配</td>
+                            <td>77.14</td>
+                            <td>
+                                良好
+                                
+                            </td>
+                        </tr>
+                        
+                        
+                        
+                        
+                        <tr>
+                            <td>
+                                5
+                            </td>
+                            <td>护理岗偏好</td>
+                            <td>74.08</td>
+                            <td>
+                                良好
+                                
+                            </td>
+                        </tr>
+                        
+                        
+                        
+                        
+                        <tr>
+                            <td>
+                                6
+                            </td>
+                            <td>年资系数</td>
+                            <td>64.36</td>
+                            <td>
+                                良好
+                                
+                            </td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="report-footer">
+            <p>本报告由科室二次分配公平感模拟器自动生成 | 生成时间: 2026-05-08 20:29:55</p>
+            <p>数据仅供内部参考，实际分配方案请结合实际情况确定</p>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        // 基于 Jinja2 传入的数据初始化 ECharts
+        const schemeMetrics = {"平均分配": {"distribution": {"马秀英": 6175.272, "孙志强": 6175.272, "于桂英": 6175.272, "朱静": 6175.272, "刘峰": 6175.272, "赵芬": 6175.272, "于芬": 6175.272, "马芬": 6175.272, "朱勇": 6175.272, "郑桂英": 6175.272}, "gini": 0.0, "equality": 99.99999999999997, "equity": 99.99999999999997, "fairness_score": 89.06832298136635, "min": 6175.272, "max": 6175.272, "mean": 6175.271999999999, "std": 9.094947017729282e-13}, "年资系数": {"distribution": {"马秀英": 5522.6009756097565, "孙志强": 3012.327804878049, "于桂英": 1506.1639024390245, "朱静": 2510.2731707317075, "刘峰": 4518.491707317073, "赵芬": 7028.764878048781, "于芬": 6024.655609756098, "马芬": 8032.874146341464, "朱勇": 11045.201951219513, "郑桂英": 12551.365853658537}, "gini": 0.31138211382113834, "equality": 64.35582671163672, "equity": 64.35582671163672, "fairness_score": 79.21527041357378, "min": 1506.1639024390245, "max": 12551.365853658537, "mean": 6175.272, "std": 3420.241437609833}, "贡献系数": {"distribution": {"马秀英": 6009.063850931677, "孙志强": 5817.285217391304, "于桂英": 3899.4988819875775, "朱静": 4155.203726708074, "刘峰": 6520.473540372671, "赵芬": 7223.661863354037, "于芬": 9333.226832298136, "马芬": 5241.949316770187, "朱勇": 8374.333664596274, "郑桂英": 5178.023105590062}, "gini": 0.15010351966873703, "equality": 78.88912451525388, "equity": 78.88912451525388, "fairness_score": 99.99999999999973, "min": 3899.4988819875775, "max": 9333.226832298136, "mean": 6175.272, "std": 1652.514197330608}, "综合分配": {"distribution": {"马秀英": 5320.461078758951, "孙志强": 6234.22447732697, "于桂英": 3212.9100143198093, "朱静": 4244.578367541767, "刘峰": 6809.011131264918, "赵芬": 5512.056630071599, "于芬": 6809.011131264918, "马芬": 6027.890806682579, "朱勇": 10419.850367541767, "郑桂英": 7162.725995226732}, "gini": 0.15680190930787563, "equality": 77.13883236681605, "equity": 77.13883236681605, "fairness_score": 90.9137401977498, "min": 3212.9100143198093, "max": 10419.850367541767, "mean": 6175.272000000001, "std": 1830.1278881327482}, "护理岗偏好": {"distribution": {"马秀英": 5757.599952186472, "孙志强": 4976.3871381611725, "于桂英": 3001.825616097221, "朱静": 3530.8358681143536, "刘峰": 6354.274306205797, "赵芬": 5726.843542185476, "于芬": 7049.369172228309, "马芬": 6409.63584420759, "朱勇": 11084.610164359, "郑桂英": 7861.338396254608}, "gini": 0.18795696782548066, "equality": 74.08271601466188, "equity": 74.08271601466188, "fairness_score": 89.37491608812596, "min": 3001.825616097221, "max": 11084.610164359, "mean": 6175.271999999999, "std": 2160.3727120241074}, "医生岗偏好": {"distribution": {"马秀英": 4614.230742886793, "孙志强": 7871.963096082332, "于桂英": 3236.3701738303207, "朱静": 5116.241957969385, "刘峰": 7236.438259967136, "赵芬": 5495.42064170198, "于芬": 6504.783616708466, "马芬": 5612.912628210671, "朱勇": 9377.996741330102, "郑桂英": 6686.362141312808}, "gini": 0.15083455850557814, "equality": 78.7985980945704, "equity": 78.7985980945704, "fairness_score": 89.28849408828658, "min": 3236.3701738303207, "max": 9377.996741330102, "mean": 6175.271999999999, "std": 1661.5070155209703}};
+        const bestScheme = "平均分配";
+        const riskAssessments = [{"member_name": "马秀英", "risk_score": 15970350.278776037, "expected": 0.9399999999999974, "actual": 6175.272, "risk_level": "high"}, {"member_name": "孙志强", "risk_score": 16766688.613368353, "expected": 0.9099999999999964, "actual": 6175.272, "risk_level": "high"}, {"member_name": "于桂英", "risk_score": 30552467.181254517, "expected": 0.6099999999999988, "actual": 6175.272, "risk_level": "high"}, {"member_name": "朱静", "risk_score": 27775813.260635637, "expected": 0.6500000000000004, "actual": 6175.272, "risk_level": "high"}, {"member_name": "刘峰", "risk_score": 14128547.749299971, "expected": 1.0200000000000038, "actual": 6175.272, "risk_level": "high"}, {"member_name": "赵芬", "risk_score": 12116257.930055812, "expected": 1.130000000000013, "actual": 6175.272, "risk_level": "high"}, {"member_name": "于芬", "risk_score": 8249394.482581416, "expected": 1.4599999999999898, "actual": 6175.272, "risk_level": "high"}, {"member_name": "马芬", "risk_score": 19601897.06752039, "expected": 0.8199999999999968, "actual": 6175.272, "risk_level": "high"}, {"member_name": "朱勇", "risk_score": 9706445.925194452, "expected": 1.3100000000000096, "actual": 6175.272, "risk_level": "high"}, {"member_name": "郑桂英", "risk_score": 19966061.735941883, "expected": 0.8100000000000045, "actual": 6175.272, "risk_level": "high"}];
+        const schemes = {"平均分配": {"马秀英": 6175.272, "孙志强": 6175.272, "于桂英": 6175.272, "朱静": 6175.272, "刘峰": 6175.272, "赵芬": 6175.272, "于芬": 6175.272, "马芬": 6175.272, "朱勇": 6175.272, "郑桂英": 6175.272}, "年资系数": {"马秀英": 5522.6009756097565, "孙志强": 3012.327804878049, "于桂英": 1506.1639024390245, "朱静": 2510.2731707317075, "刘峰": 4518.491707317073, "赵芬": 7028.764878048781, "于芬": 6024.655609756098, "马芬": 8032.874146341464, "朱勇": 11045.201951219513, "郑桂英": 12551.365853658537}, "贡献系数": {"马秀英": 6009.063850931677, "孙志强": 5817.285217391304, "于桂英": 3899.4988819875775, "朱静": 4155.203726708074, "刘峰": 6520.473540372671, "赵芬": 7223.661863354037, "于芬": 9333.226832298136, "马芬": 5241.949316770187, "朱勇": 8374.333664596274, "郑桂英": 5178.023105590062}, "综合分配": {"马秀英": 5320.461078758951, "孙志强": 6234.22447732697, "于桂英": 3212.9100143198093, "朱静": 4244.578367541767, "刘峰": 6809.011131264918, "赵芬": 5512.056630071599, "于芬": 6809.011131264918, "马芬": 6027.890806682579, "朱勇": 10419.850367541767, "郑桂英": 7162.725995226732}, "护理岗偏好": {"马秀英": 5757.599952186472, "孙志强": 4976.3871381611725, "于桂英": 3001.825616097221, "朱静": 3530.8358681143536, "刘峰": 6354.274306205797, "赵芬": 5726.843542185476, "于芬": 7049.369172228309, "马芬": 6409.63584420759, "朱勇": 11084.610164359, "郑桂英": 7861.338396254608}, "医生岗偏好": {"马秀英": 4614.230742886793, "孙志强": 7871.963096082332, "于桂英": 3236.3701738303207, "朱静": 5116.241957969385, "刘峰": 7236.438259967136, "赵芬": 5495.42064170198, "于芬": 6504.783616708466, "马芬": 5612.912628210671, "朱勇": 9377.996741330102, "郑桂英": 6686.362141312808}};
+        const schemeNames = ["平均分配", "年资系数", "贡献系数", "综合分配", "护理岗偏好", "医生岗偏好"];
+        const memberNames = ["马秀英", "孙志强", "于桂英", "朱静", "刘峰", "赵芬", "于芬", "马芬", "朱勇", "郑桂英"];
+
+        // 方案对比图表
+        function initSchemeComparisonChart() {
+            const chart = echarts.init(document.getElementById('scheme-comparison-chart'));
+
+            const schemeNames = Object.keys(schemeMetrics);
+            const giniData = schemeNames.map(name => schemeMetrics[name].gini);
+            const equalityData = schemeNames.map(name => schemeMetrics[name].equality);
+            const equityData = schemeNames.map(name => schemeMetrics[name].equity);
+            const fairnessData = schemeNames.map(name => schemeMetrics[name].fairness_score);
+
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' }
+                },
+                legend: {
+                    data: ['基尼系数(反向)', '平等度', '公平度', '公平感评分'],
+                    bottom: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: schemeNames,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 100
+                },
+                series: [
+                    {
+                        name: '基尼系数(反向)',
+                        type: 'bar',
+                        data: giniData.map(v => ({ value: (1 - v) * 100, itemStyle: { color: '#f56c6c' } })),
+                        barWidth: '20%'
+                    },
+                    {
+                        name: '平等度',
+                        type: 'bar',
+                        data: equalityData.map(v => ({ value: v, itemStyle: { color: '#67c23a' } })),
+                        barWidth: '20%',
+                        barGap: '10%'
+                    },
+                    {
+                        name: '公平度',
+                        type: 'bar',
+                        data: equityData.map(v => ({ value: v, itemStyle: { color: '#409eff' } })),
+                        barWidth: '20%',
+                        barGap: '10%'
+                    },
+                    {
+                        name: '公平感评分',
+                        type: 'bar',
+                        data: fairnessData.map(v => ({ value: v, itemStyle: { color: '#e6a23c' } })),
+                        barWidth: '20%',
+                        barGap: '10%'
+                    }
+                ]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 基尼系数对比图
+        function initGiniComparisonChart() {
+            const chart = echarts.init(document.getElementById('gini-comparison-chart'));
+
+            const schemeNames = Object.keys(schemeMetrics);
+            const giniData = schemeNames.map(name => ({ value: schemeMetrics[name].gini, name: name }));
+
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: '{b}: {c} ({c*100:.1f}%)'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: schemeNames,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 1,
+                    axisLabel: {
+                        formatter: '{value}'
+                    }
+                },
+                series: [{
+                    type: 'bar',
+                    data: giniData.map((item, index) => ({
+                        value: item.value,
+                        itemStyle: {
+                            color: item.name === bestScheme ? '#67c23a' : (item.value < 0.2 ? '#409eff' : (item.value < 0.4 ? '#e6a23c' : '#f56c6c'))
+                        }
+                    })),
+                    label: {
+                        show: true,
+                        position: 'top',
+                        formatter: '{c}'
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 最优方案分配分布图
+        function initDistributionChart() {
+            const chart = echarts.init(document.getElementById('distribution-chart'));
+
+            if (!bestScheme || !schemes[bestScheme]) return;
+
+            const distribution = schemes[bestScheme];
+            const names = Object.keys(distribution);
+            const values = Object.values(distribution);
+
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: ¥{c} ({d}%)'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: names,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: {
+                        formatter: '¥{value}'
+                    }
+                },
+                series: [{
+                    type: 'bar',
+                    data: values,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#667eea' },
+                            { offset: 1, color: '#764ba2' }
+                        ])
+                    },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        formatter: '¥{c}'
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 抱怨风险图
+        function initRiskChart() {
+            const chart = echarts.init(document.getElementById('risk-chart'));
+
+            const names = riskAssessments.map(r => r.member_name);
+            const scores = riskAssessments.map(r => r.risk_score);
+
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const data = params[0];
+                        const risk = riskAssessments[data.dataIndex];
+                        return `${risk.member_name}<br/>风险评分: ${data.value}<br/>期望: ¥${risk.expected.toFixed(2)}<br/>实际: ¥${risk.actual.toFixed(2)}`;
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: names,
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 100,
+                    axisLabel: {
+                        formatter: '{value}'
+                    }
+                },
+                series: [{
+                    type: 'bar',
+                    data: scores.map((score, index) => ({
+                        value: score,
+                        itemStyle: {
+                            color: score > 70 ? '#f56c6c' : (score > 40 ? '#e6a23c' : '#67c23a')
+                        }
+                    })),
+                    label: {
+                        show: true,
+                        position: 'top',
+                        formatter: '{c}'
+                    },
+                    markLine: {
+                        silent: true,
+                        lineStyle: { color: '#f56c6c', type: 'dashed' },
+                        data: [{ yAxis: 70 }],
+                        label: { formatter: '高风险线: 70' }
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 初始化所有图表
+        document.addEventListener('DOMContentLoaded', function() {
+            initSchemeComparisonChart();
+            initGiniComparisonChart();
+            initDistributionChart();
+            initRiskChart();
+        });
+
+        // 响应式调整
+        window.addEventListener('resize', function() {
+            const charts = [
+                document.getElementById('scheme-comparison-chart'),
+                document.getElementById('gini-comparison-chart'),
+                document.getElementById('distribution-chart'),
+                document.getElementById('risk-chart')
+            ];
+            charts.forEach(chartDom => {
+                if (chartDom) {
+                    echarts.getInstanceByByDom(chartDom)?.resize();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
